@@ -5,7 +5,7 @@
 
 ## 项目
 
-- **运行时**：.NET 8 / ASP.NET Core 8，EF Core 8（示例用 InMemory Provider，无真实数据库）
+- **运行时**：.NET 10 / ASP.NET Core 10，EF Core 10（示例用 InMemory Provider，无真实数据库）
 - **解决方案**：`HarnessLab.sln`
 - **分层（严格单向）**：`src/HarnessLab.Domain` → `src/HarnessLab.Application` → `src/HarnessLab.Infrastructure`，入口 `src/HarnessLab.WebApi`（Composition Root，唯一允许认识所有层的地方）
 - **领域**：Todo 任务（状态机 `Pending → InProgress → Done`）

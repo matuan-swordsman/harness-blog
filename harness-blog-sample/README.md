@@ -4,7 +4,7 @@
 > 它演示了一个小型 ASP.NET Core WebAPI 如何从 0 构建出一整套「质量门（Harness）」，
 > 让你（和 AI 编码代理）可以放心的、可重复地产出代码。
 
-- **运行时**：.NET 8（ASP.NET Core 8、EF Core 8 InMemory、xUnit）
+- **运行时**：.NET 10（ASP.NET Core 10、EF Core 10 InMemory、xUnit）
 - **架构**：四层单向依赖 —— `Domain → Application → Infrastructure → WebApi(Composition Root)`
 - **质量门（scripts/harness.ps1）**：restore → build → test → TDD 门禁 → lint → check-docs（+ format / security）
 
@@ -48,4 +48,4 @@ HarnessLab.sln
 ## 相关文档
 
 - 博客系列：`../harness-blog/README.md`
-- Harness Engineering 原理长文：`../harness-engineering-aspnetcore.md`
+- 系列第 1 篇（从零搭建）：`../harness-blog/part-01-skeleton.md`

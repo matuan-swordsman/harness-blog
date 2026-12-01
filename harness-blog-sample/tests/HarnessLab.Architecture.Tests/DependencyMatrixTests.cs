@@ -85,7 +85,7 @@ public class DependencyMatrixTests
 
             foreach (var csFile in Directory.EnumerateFiles(projectDir, "*.cs", SearchOption.AllDirectories))
             {
-                if (csFile.Contains("\\obj\\") || csFile.Contains("\\bin\\"))
+                if (IsBuildArtifact(csFile))
                 {
                     continue;
                 }
@@ -140,8 +140,14 @@ public class DependencyMatrixTests
     private static IEnumerable<string> EnumerateProjectsIn(string root) =>
         Directory.Exists(root)
             ? Directory.EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
-                .Where(p => !p.Contains("\\obj\\") && !p.Contains("\\bin\\"))
+                .Where(p => !IsBuildArtifact(p))
             : Enumerable.Empty<string>();
+
+    private static bool IsBuildArtifact(string path)
+    {
+        var normalized = path.Replace('\\', '/');
+        return normalized.Contains("/obj/") || normalized.Contains("/bin/");
+    }
 
     private static string ProjectNameFromFile(string projectFile) =>
         Path.GetFileNameWithoutExtension(projectFile);

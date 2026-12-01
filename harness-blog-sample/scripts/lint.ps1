@@ -46,7 +46,7 @@ function Test-RuleOnLine {
 function Scan-Sources {
     $violations = [System.Collections.Generic.List[object]]::new()
     $files = Get-ChildItem -Path $SourceDirs -Recurse -Filter '*.cs' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }
+        Where-Object { $_.FullName.Replace('\', '/') -notmatch '/(bin|obj)/' }
 
     foreach ($file in $files) {
         $relFile = $file.FullName.Substring($Root.Length).TrimStart('\', '/').Replace('\', '/')

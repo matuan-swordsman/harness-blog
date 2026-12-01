@@ -15,7 +15,7 @@
 
     用法：
         tdd-check.ps1          # 检查工作区改动
-        tdd-check.ps1 -Strict  # CI 模式：修改未配测也阻塞
+        tdd-check.ps1 -Strict  # 严格模式：修改未配测也阻塞
 #>
 [CmdletBinding()]
 param(
@@ -109,7 +109,7 @@ foreach ($item in $output) {
     $isNew = ($x -eq '?' -or $x -eq 'A')
     $isMod = (-not $isNew) -and ($x -eq 'M' -or $y -eq 'M' -or $y -ne ' ')
     if (-not $isNew -and -not $isMod) { continue }
-    $diffs.Add([pscustomobject]@{ Status = if ($isNew) { 'A' } else { 'M' }; Path = $path.Replace('/', '\') })
+    $diffs.Add([pscustomobject]@{ Status = if ($isNew) { 'A' } else { 'M' }; Path = $path })
 }
 
 $testRoot = Join-Path $Root 'tests'
@@ -158,7 +158,7 @@ foreach ($d in $diffs) {
 foreach ($w in $warnings) { Write-Host "  [WARN] $w" -ForegroundColor Yellow }
 foreach ($v in $violations) { Write-Host "  [FAIL] $v" -ForegroundColor Red }
 
-Write-Host ("[TDD] 检查 {0} 个生产代码改动，{1} 个进入配对校验。" -f @($diffs).Count, $checked) -ForegroundColor Cyan
+Write-Host ("[TDD] 工作区共 {0} 个改动，其中 {1} 个生产代码文件进入配对校验。" -f @($diffs).Count, $checked) -ForegroundColor Cyan
 
 if ($violations.Count -gt 0) {
     Write-Host ''

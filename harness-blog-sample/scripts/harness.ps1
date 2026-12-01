@@ -8,7 +8,7 @@
         harness.ps1 -Stage format              # 格式检查（dotnet format --verify-no-changes）
         harness.ps1 -Stage security            # 依赖漏洞/弃用扫描
         harness.ps1 -Stage all                 # quick + format + security
-        harness.ps1 -Stage all -Strict         # CI 模式：环境性失败（漏洞库不可达等）也阻塞
+        harness.ps1 -Stage all -Strict         # 严格模式：环境性失败（漏洞库不可达等）也阻塞，并传给 TDD 门禁
 
     本脚本是各验证脚本的编排层：不重复实现规则逻辑，只负责按阶段串联并聚合退出码。
     测试结果以 TRX 输出到 test-results/（不入库），供 Agent 解析失败用例迭代修复。
@@ -21,7 +21,7 @@ param(
     [ValidateSet('quick', 'format', 'security', 'all')]
     [string]$Stage = 'quick',
 
-    # security 阶段：环境性失败（漏洞库不可达等）是否视为 Blocker（CI 建议开启）
+    # 严格模式：security 阶段的环境性失败视为 Blocker；并把 -Strict 继续传给 TDD 门禁
     [switch]$Strict
 )
 
@@ -51,13 +51,15 @@ function Invoke-Step {
     }
     catch {
         $script:Steps.Add([pscustomobject]@{ Name = $Name; Outcome = $OutcomeIfThrows })
+        $detail = $_.Exception.Message
         if ($OutcomeIfThrows -eq 'Warn') {
             $script:Warnings.Add($Name)
-            Write-Host "[WARN] $Name（环境性失败，不阻塞）" -ForegroundColor Yellow
+            Write-Host "[WARN] $Name（环境性失败，不阻塞）：$detail" -ForegroundColor Yellow
         }
         else {
             $script:Failures.Add($Name)
             Write-Host "[FAIL] $Name" -ForegroundColor Red
+            if ($detail) { Write-Host $detail -ForegroundColor DarkRed }
         }
     }
 }
@@ -106,7 +108,9 @@ if ($runQuick) {
     }
 
     Invoke-Step 'TDD 门禁（scripts/tdd-check.ps1）' {
-        & (Join-Path $scriptsDir 'tdd-check.ps1')
+        $tddParams = @{}
+        if ($Strict) { $tddParams['Strict'] = $true }
+        & (Join-Path $scriptsDir 'tdd-check.ps1') @tddParams
         if ($LASTEXITCODE -ne 0) { throw 'TDD 门禁失败：新增/修改的生产代码缺少配套测试（见上方输出）。' }
     }
 
@@ -130,7 +134,7 @@ if ($runFormat) {
 if ($runSecurity) {
     # 逐工程扫描依赖漏洞 / 弃用包（含传递依赖）。
     $scanTargets = Get-ChildItem -Path $repoRoot -Recurse -Filter *.csproj |
-        Where-Object { $_.FullName -notmatch '\\(obj|bin)\\' } |
+        Where-Object { $_.FullName.Replace('\', '/') -notmatch '/(obj|bin)/' } |
         Select-Object -ExpandProperty FullName
 
     Invoke-Step '依赖漏洞扫描（vulnerable，含传递依赖）' {
